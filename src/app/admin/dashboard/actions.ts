@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { ActivityStatus } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import {
+  ADMIN_SESSION_COOKIE,
+  verifyAdminSessionToken,
+} from "@/lib/admin-auth";
+
+async function isAdminAuthenticated() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  return verifyAdminSessionToken(token, process.env.SESSION_SECRET ?? "");
+}
+
+export async function createActivity(formData: FormData) {
+  if (!(await isAdminAuthenticated())) {
+    redirect("/admin/login");
+  }
+
+  const titleZh = String(formData.get("titleZh") ?? "").trim();
+  const titleEn = String(formData.get("titleEn") ?? "").trim();
+  const dateValue = String(formData.get("date") ?? "").trim();
+  const location = String(formData.get("location") ?? "").trim();
+  const school = String(formData.get("school") ?? "").trim();
+  const contentZh = String(formData.get("contentZh") ?? "").trim();
+  const contentEn = String(formData.get("contentEn") ?? "").trim();
+  const statusValue = String(formData.get("status") ?? "");
+
+  if (
+    !titleZh ||
+    !titleEn ||
+    !dateValue ||
+    !location ||
+    !school ||
+    !contentZh ||
+    !contentEn ||
+    (statusValue !== "upcoming" && statusValue !== "archived")
+  ) {
+    redirect("/admin/dashboard?error=missing");
+  }
+
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) {
+    redirect("/admin/dashboard?error=date");
+  }
+
+  await prisma.activity.create({
+    data: {
+      titleZh,
+      titleEn,
+      date,
+      location,
+      school,
+      contentZh,
+      contentEn,
+      status: statusValue as ActivityStatus,
+    },
+  });
+
+  revalidatePath("/activities");
+  redirect("/admin/dashboard?created=1");
+}
