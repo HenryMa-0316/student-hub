@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ActivityStatus {
+  upcoming
+  archived
+}
+
+enum CommentTargetType {
+  activity
+  poll_option
+}
+
+model Activity {
+  id        String         @id @default(cuid())
+  titleZh   String
+  titleEn   String
+  date      DateTime
+  location  String
+  school    String
+  contentZh String         @db.Text
+  contentEn String         @db.Text
+  status    ActivityStatus
+  createdAt DateTime       @default(now())
+
+  photos Photo[]
+}
+
+model Poll {
+  id        String   @id @default(cuid())
+  questionZh String
+  questionEn String
+  school     String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  options PollOption[]
+  votes   Vote[]
+}
+
+model PollOption {
+  id     String @id @default(cuid())
+  pollId String
+  textZh String
+  textEn String
+
+  poll  Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes Vote[]
+
+  @@index([pollId])
+}
+
+model Vote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  voterHash String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@index([pollId])
+  @@index([optionId])
+  @@unique([pollId, voterHash])
+}
+
+model Comment {
+  id         String            @id @default(cuid())
+  targetType CommentTargetType
+  targetId   String
+  content    String            @db.Text
+  createdAt  DateTime          @default(now())
+
+  @@index([targetType, targetId])
+}
+
+model Photo {
+  id         String   @id @default(cuid())
+  activityId String
+  url        String
+  caption    String?
+  createdAt  DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+}
