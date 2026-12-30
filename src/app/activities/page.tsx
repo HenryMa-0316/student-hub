@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { ActivityList } from "./ActivityList";
 
+export const dynamic = "force-dynamic";
+
 export default async function ActivitiesPage() {
   const activities = await prisma.activity.findMany({
     where: { status: "upcoming" },

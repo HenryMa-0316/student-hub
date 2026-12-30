@@ -64,3 +64,49 @@ export async function createActivity(formData: FormData) {
   revalidatePath("/activities");
   redirect("/admin/dashboard?created=1");
 }
+
+export async function createPoll(formData: FormData) {
+  if (!(await isAdminAuthenticated())) {
+    redirect("/admin/login");
+  }
+
+  const questionZh = String(formData.get("questionZh") ?? "").trim();
+  const questionEn = String(formData.get("questionEn") ?? "").trim();
+  const school = String(formData.get("school") ?? "").trim();
+  const optionTextZh = [
+    String(formData.get("option1TextZh") ?? "").trim(),
+    String(formData.get("option2TextZh") ?? "").trim(),
+  ];
+  const optionTextEn = [
+    String(formData.get("option1TextEn") ?? "").trim(),
+    String(formData.get("option2TextEn") ?? "").trim(),
+  ];
+
+  if (
+    !questionZh ||
+    !questionEn ||
+    !school ||
+    optionTextZh.some((text) => !text) ||
+    optionTextEn.some((text) => !text)
+  ) {
+    redirect("/admin/dashboard?pollError=missing");
+  }
+
+  await prisma.poll.create({
+    data: {
+      questionZh,
+      questionEn,
+      school,
+      isActive: true,
+      options: {
+        create: optionTextZh.map((textZh, index) => ({
+          textZh,
+          textEn: optionTextEn[index],
+        })),
+      },
+    },
+  });
+
+  revalidatePath("/polls");
+  redirect("/admin/dashboard");
+}

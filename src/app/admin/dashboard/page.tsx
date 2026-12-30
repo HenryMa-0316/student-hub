@@ -4,7 +4,7 @@ import {
   ADMIN_SESSION_COOKIE,
   verifyAdminSessionToken,
 } from "@/lib/admin-auth";
-import { createActivity } from "./actions";
+import { createActivity, createPoll } from "./actions";
 
 const fieldClassName =
   "mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-950 outline-none focus:border-zinc-900";
@@ -12,7 +12,11 @@ const fieldClassName =
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string; error?: string }>;
+  searchParams: Promise<{
+    created?: string;
+    error?: string;
+    pollError?: string;
+  }>;
 }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
@@ -25,7 +29,7 @@ export default async function AdminDashboardPage({
     redirect("/admin/login");
   }
 
-  const { created, error } = await searchParams;
+  const { created, error, pollError } = await searchParams;
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
@@ -128,6 +132,86 @@ export default async function AdminDashboardPage({
           Create Activity
         </button>
       </form>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold text-zinc-950">Create Poll</h2>
+
+        {pollError && (
+          <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+            Please complete the poll and both options.
+          </p>
+        )}
+
+        <form
+          action={createPoll}
+          className="mt-6 grid gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          <div>
+            <label htmlFor="questionZh" className="text-sm font-medium text-zinc-700">
+              questionZh
+            </label>
+            <input id="questionZh" name="questionZh" required className={fieldClassName} />
+          </div>
+          <div>
+            <label htmlFor="questionEn" className="text-sm font-medium text-zinc-700">
+              questionEn
+            </label>
+            <input id="questionEn" name="questionEn" required className={fieldClassName} />
+          </div>
+          <div>
+            <label htmlFor="pollSchool" className="text-sm font-medium text-zinc-700">
+              school
+            </label>
+            <input id="pollSchool" name="school" required className={fieldClassName} />
+          </div>
+
+          {[1, 2].map((optionNumber) => (
+            <fieldset
+              key={optionNumber}
+              className="grid gap-4 rounded-xl border border-zinc-200 p-4"
+            >
+              <legend className="px-1 text-sm font-semibold text-zinc-700">
+                Option {optionNumber}
+              </legend>
+              <div>
+                <label
+                  htmlFor={`option${optionNumber}TextZh`}
+                  className="text-sm font-medium text-zinc-700"
+                >
+                  textZh
+                </label>
+                <input
+                  id={`option${optionNumber}TextZh`}
+                  name={`option${optionNumber}TextZh`}
+                  required
+                  className={fieldClassName}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor={`option${optionNumber}TextEn`}
+                  className="text-sm font-medium text-zinc-700"
+                >
+                  textEn
+                </label>
+                <input
+                  id={`option${optionNumber}TextEn`}
+                  name={`option${optionNumber}TextEn`}
+                  required
+                  className={fieldClassName}
+                />
+              </div>
+            </fieldset>
+          ))}
+
+          <button
+            type="submit"
+            className="rounded-lg bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800"
+          >
+            Create Poll
+          </button>
+        </form>
+      </section>
     </main>
   );
 }
