@@ -14,12 +14,15 @@ const ActivityLanguageContext = createContext<ActivityLanguageContextValue | nul
 );
 
 export function ActivityLanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("zh");
+  const [language, setLanguageState] = useState<Language>("en");
 
   useEffect(() => {
     const savedLanguage = window.localStorage.getItem("activity-language");
     if (savedLanguage === "zh" || savedLanguage === "en") {
       setLanguageState(savedLanguage);
+    } else {
+      window.localStorage.setItem("activity-language", "en");
+      setLanguageState("en");
     }
   }, []);
 

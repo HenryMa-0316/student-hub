@@ -1,6 +1,8 @@
 export const ADMIN_SESSION_COOKIE = "admin_session";
 export const ADMIN_SESSION_MAX_AGE = 2 * 60 * 60;
 
+export type SessionRole = "admin" | "user";
+
 function bytesToBase64Url(bytes: Uint8Array) {
   let binary = "";
   for (const byte of bytes) {
@@ -33,14 +35,18 @@ async function signPayload(payload: string, secret: string) {
   return bytesToBase64Url(new Uint8Array(signature));
 }
 
-export async function createAdminSessionToken(secret: string) {
+export async function createSessionToken(
+  secret: string,
+  role: SessionRole,
+  expiresAt: number,
+) {
   if (!secret) {
     throw new Error("SESSION_SECRET is not configured");
   }
 
   const payload = JSON.stringify({
-    role: "admin",
-    exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_MAX_AGE,
+    role,
+    exp: expiresAt,
   });
   const encodedPayload = bytesToBase64Url(
     new TextEncoder().encode(payload),
@@ -49,24 +55,48 @@ export async function createAdminSessionToken(secret: string) {
   return `${encodedPayload}.${signature}`;
 }
 
-export async function verifyAdminSessionToken(
+export async function createAdminSessionToken(secret: string) {
+  return createSessionToken(
+    secret,
+    "admin",
+    Math.floor(Date.now() / 1000) + ADMIN_SESSION_MAX_AGE,
+  );
+}
+
+export async function createUserSessionToken(secret: string) {
+  const now = new Date();
+  const endOfMonth = new Date(
+    now.getFullYear(),
+    now.getMonth() + 1,
+    0,
+    23,
+    59,
+    59,
+  );
+  return createSessionToken(
+    secret,
+    "user",
+    Math.floor(endOfMonth.getTime() / 1000),
+  );
+}
+
+export async function verifySessionToken(
   token: string | undefined,
   secret: string,
-) {
+): Promise<SessionRole | null> {
   if (!token || !secret) {
-    return false;
+    return null;
   }
 
   const parts = token.split(".");
   if (parts.length !== 2) {
-    return false;
+    return null;
   }
 
   const [encodedPayload, signature] = parts;
   const expectedSignature = await signPayload(encodedPayload, secret);
-
   if (signature.length !== expectedSignature.length) {
-    return false;
+    return null;
   }
 
   let matched = true;
@@ -76,7 +106,7 @@ export async function verifyAdminSessionToken(
     }
   }
   if (!matched) {
-    return false;
+    return null;
   }
 
   try {
@@ -84,12 +114,24 @@ export async function verifyAdminSessionToken(
     const payload = JSON.parse(
       new TextDecoder().decode(payloadBytes),
     ) as { role?: string; exp?: number };
-    return (
-      payload.role === "admin" &&
-      typeof payload.exp === "number" &&
-      payload.exp > Math.floor(Date.now() / 1000)
-    );
+    if (
+      typeof payload.exp !== "number" ||
+      payload.exp <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+    if (payload.role === "admin" || payload.role === "user") {
+      return payload.role;
+    }
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export async function verifyAdminSessionToken(
+  token: string | undefined,
+  secret: string,
+) {
+  return (await verifySessionToken(token, secret)) === "admin";
 }

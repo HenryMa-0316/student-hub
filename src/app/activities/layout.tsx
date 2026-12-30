@@ -1,5 +1,6 @@
 import { ActivityLanguageProvider } from "@/components/ActivityLanguageProvider";
 import { ActivityLanguageToggle } from "@/components/ActivityLanguageToggle";
+import { SessionHeaderActions } from "@/components/SessionHeaderActions";
 import type { ReactNode } from "react";
 
 export default function ActivitiesLayout({ children }: { children: ReactNode }) {
@@ -14,7 +15,10 @@ export default function ActivitiesLayout({ children }: { children: ReactNode }) 
             >
               Student Hub
             </a>
-            <ActivityLanguageToggle />
+            <div className="flex items-center gap-2">
+              <ActivityLanguageToggle />
+              <SessionHeaderActions />
+            </div>
           </div>
         </header>
         {children}

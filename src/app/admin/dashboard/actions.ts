@@ -43,7 +43,11 @@ export async function createActivity(formData: FormData) {
     redirect("/admin/dashboard?error=missing");
   }
 
-  const date = new Date(dateValue);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+    redirect("/admin/dashboard?error=date");
+  }
+
+  const date = new Date(`${dateValue}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) {
     redirect("/admin/dashboard?error=date");
   }
@@ -105,6 +109,72 @@ export async function createPoll(formData: FormData) {
         })),
       },
     },
+  });
+
+  revalidatePath("/polls");
+  redirect("/admin/dashboard");
+}
+
+export async function deleteActivity(formData: FormData) {
+  if (!(await isAdminAuthenticated())) {
+    redirect("/enter");
+  }
+
+  const activityId = String(formData.get("activityId") ?? "");
+  if (!activityId) {
+    redirect("/admin/dashboard");
+  }
+
+  await prisma.$transaction([
+    prisma.comment.deleteMany({
+      where: {
+        targetType: "activity",
+        targetId: activityId,
+      },
+    }),
+    prisma.photo.deleteMany({
+      where: { activityId },
+    }),
+    prisma.activity.delete({
+      where: { id: activityId },
+    }),
+  ]);
+
+  revalidatePath("/activities");
+  redirect("/admin/dashboard");
+}
+
+export async function closePoll(formData: FormData) {
+  if (!(await isAdminAuthenticated())) {
+    redirect("/enter");
+  }
+
+  const pollId = String(formData.get("pollId") ?? "");
+  if (!pollId) {
+    redirect("/admin/dashboard");
+  }
+
+  await prisma.poll.update({
+    where: { id: pollId },
+    data: { isActive: false },
+  });
+
+  revalidatePath("/polls");
+  redirect("/admin/dashboard");
+}
+
+export async function deleteComment(formData: FormData) {
+  if (!(await isAdminAuthenticated())) {
+    redirect("/enter");
+  }
+
+  const commentId = String(formData.get("commentId") ?? "");
+  if (!commentId) {
+    redirect("/admin/dashboard");
+  }
+
+  await prisma.comment.delete({
+    where: { id: commentId },
   });
 
   revalidatePath("/polls");
